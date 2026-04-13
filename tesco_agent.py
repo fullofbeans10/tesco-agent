@@ -182,6 +182,10 @@ async def _handle_async(user_id: str, text: str) -> str:
     if cookies and user_id not in tesco_browser._contexts:
         await tesco_browser.restore_cookies(user_id, cookies)
 
+    logged_in = await tesco_browser.ensure_logged_in(user_id, creds["email"], creds["password"])
+    if not logged_in:
+        return "I couldn't log into Tesco — the credentials may be wrong. Please check your email and password."
+
     history.append({"role": "user", "content": text})
     if len(history) > 20:
         history = history[-20:]

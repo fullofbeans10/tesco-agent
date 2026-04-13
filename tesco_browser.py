@@ -194,6 +194,28 @@ async def checkout(user_id: str) -> Optional[str]:
         await page.close()
 
 
+async def ensure_logged_in(user_id: str, email: str, password: str) -> bool:
+    """
+    Check if the current session is authenticated. If not, attempt login.
+    Returns True if logged in, False if login failed.
+    """
+    ctx = await get_context(user_id)
+    page = await ctx.new_page()
+    try:
+        await page.goto("https://www.tesco.com/account/myaccount", timeout=30000)
+        await page.wait_for_load_state("networkidle", timeout=15000)
+        if "/account/login" not in page.url and "/login" not in page.url:
+            return True  # already authenticated
+    except Exception:
+        pass
+    finally:
+        await page.close()
+
+    # Not logged in — attempt login with credentials
+    print(f"[tesco_browser] session expired or missing for {user_id}, logging in...")
+    return await login(user_id, email, password)
+
+
 async def get_nutrition(user_id: str, product_id: str) -> dict:
     """
     Scrape nutrition table from a Tesco product page.

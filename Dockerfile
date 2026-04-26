@@ -1,5 +1,4 @@
-FROM python:3.12-slim
-RUN pip install playwright && playwright install chromium --with-deps
+FROM mcr.microsoft.com/playwright/python:v1.58.0-noble
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt

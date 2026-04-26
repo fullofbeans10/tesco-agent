@@ -1,0 +1,309 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Tesco Grocery Agent",
+    "description": "Shopping assistant for Tesco grocery ordering. Handles product search, basket management, checkout, nutrition tracking, and diet plan integration. User state (credentials, diet plan, session) is stored in Yolanda.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://34.121.85.49",
+      "description": "Tesco agent API server"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "healthCheck",
+        "summary": "Check if the service is running",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Service is healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "status": { "type": "string" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/intent": {
+      "post": {
+        "operationId": "checkFoodIntent",
+        "summary": "Check if a message is food or grocery related",
+        "description": "Classifies whether a message relates to food, recipes, diet, grocery shopping, or cooking. Use this to decide whether to route a user message to the shopping agent.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "type": "string",
+                    "description": "The message to classify (e.g. 'pasta', 'what's for dinner?', 'buy milk')"
+                  }
+                },
+                "required": ["message"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Classification result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "is_food": {
+                      "type": "boolean",
+                      "description": "True if the message is about food, recipes, diet, or grocery shopping"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/message": {
+      "post": {
+        "operationId": "shopTesco",
+        "summary": "Run the Tesco shopping agent",
+        "description": "Shop on Tesco for a user. The agent searches products, manages the basket, and can checkout. Diet constraints and credentials are loaded from Yolanda automatically. Nutrition saved per item.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "user_id": {
+                    "type": "string",
+                    "description": "The user's unique identifier in Yolanda (e.g. 'annette', 'user123')"
+                  },
+                  "message": {
+                    "type": "string",
+                    "description": "The shopping request in natural language (e.g. 'I need ingredients for pasta bolognese for 4', 'add skimmed milk to basket', 'what's in my basket?', 'checkout')"
+                  }
+                },
+                "required": ["user_id", "message"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Agent reply with shopping results, basket contents, or checkout URL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "reply": {
+                      "type": "string",
+                      "description": "The shopping agent's conversational response"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/diet-plan/{user_id}": {
+      "get": {
+        "operationId": "getDietPlan",
+        "summary": "Get a user's diet plan",
+        "description": "Retrieve nutritional targets and constraints from Yolanda. Call this before planning a shopping trip so you can help the user pick items that match their dietary needs.",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The user's unique identifier in Yolanda"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Diet plan with nutritional targets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "calories_per_day": {
+                      "type": "number",
+                      "description": "Target daily calories (kcal)"
+                    },
+                    "protein_target_g": {
+                      "type": "number",
+                      "description": "Target daily protein (grams)"
+                    },
+                    "carbs_target_g": {
+                      "type": "number",
+                      "description": "Target daily carbohydrates (grams)"
+                    },
+                    "fat_target_g": {
+                      "type": "number",
+                      "description": "Target daily fat (grams)"
+                    },
+                    "saturated_fat_max_g": {
+                      "type": "number",
+                      "description": "Maximum saturated fat per day (grams)"
+                    },
+                    "sodium_max_mg": {
+                      "type": "number",
+                      "description": "Maximum sodium per day (mg)"
+                    },
+                    "fibre_target_g": {
+                      "type": "number",
+                      "description": "Target daily fibre (grams)"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/diet-plan": {
+      "post": {
+        "operationId": "saveDietPlan",
+        "summary": "Save or update a user's diet plan",
+        "description": "Store nutritional targets and constraints for a user. These values are automatically injected into the shopping agent's system prompt whenever that user shops.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "user_id": {
+                    "type": "string",
+                    "description": "The user's unique identifier in Yolanda"
+                  },
+                  "calories_per_day": {
+                    "type": "number",
+                    "description": "Target daily calories (kcal)"
+                  },
+                  "protein_target_g": {
+                    "type": "number",
+                    "description": "Target daily protein (grams)"
+                  },
+                  "carbs_target_g": {
+                    "type": "number",
+                    "description": "Target daily carbohydrates (grams)"
+                  },
+                  "fat_target_g": {
+                    "type": "number",
+                    "description": "Target daily fat (grams)"
+                  },
+                  "saturated_fat_max_g": {
+                    "type": "number",
+                    "description": "Maximum saturated fat per day (grams)"
+                  },
+                  "sodium_max_mg": {
+                    "type": "number",
+                    "description": "Maximum sodium per day (mg)"
+                  },
+                  "fibre_target_g": {
+                    "type": "number",
+                    "description": "Target daily fibre (grams)"
+                  }
+                },
+                "required": ["user_id"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Diet plan saved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "ok": { "type": "boolean" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/credentials": {
+      "post": {
+        "operationId": "saveCredentials",
+        "summary": "Save a user's Tesco login credentials",
+        "description": "Store Tesco email and password for automated login. Required before the shopping agent can place orders for a user. Credentials are stored in Yolanda and used transparently by the shopping agent.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "user_id": {
+                    "type": "string",
+                    "description": "The user's unique identifier in Yolanda"
+                  },
+                  "email": {
+                    "type": "string",
+                    "description": "Tesco account email address"
+                  },
+                  "password": {
+                    "type": "string",
+                    "description": "Tesco account password"
+                  }
+                },
+                "required": ["user_id", "email", "password"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Credentials saved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "ok": { "type": "boolean" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {},
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Set TESCO_API_KEY env var on the server, then use that value as the Bearer token here"
+      }
+    }
+  }
+}

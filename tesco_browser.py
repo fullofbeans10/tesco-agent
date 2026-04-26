@@ -23,7 +23,7 @@ async def _get_browser():
             _playwright = await async_playwright().start()
             _browser = await _playwright.chromium.launch(
                 headless=True,
-                args=["--no-sandbox", "--disable-dev-shm-usage"],  # required on Linux VMs
+                args=["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu"],
             )
     return _browser
 

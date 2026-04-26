@@ -27,11 +27,27 @@ def get_credentials(user_id: str) -> dict | None:
     return None
 
 
+def save_credentials(user_id: str, email: str, password: str):
+    _post("data", {
+        "userId": user_id,
+        "collection": "credentials",
+        "id": "tesco",
+        "email": email,
+        "password": password,
+    })
+
+
 def get_diet_plan(user_id: str) -> dict:
     """Returns diet plan dict, or empty dict if not found."""
     data = _get("data", {"userId": user_id, "collection": "diet_plan"})
     doc = next((r for r in data.get("records", []) if r.get("id") == "current"), None)
     return doc or {}
+
+
+def save_diet_plan(user_id: str, plan: dict):
+    body = {"userId": user_id, "collection": "diet_plan", "id": "current"}
+    body.update(plan)
+    _post("data", body)
 
 
 def get_session(user_id: str) -> dict:
@@ -55,6 +71,17 @@ def save_session(user_id: str, state: str, history: list, cookies: list | None):
         "state": state,
         "history": history,
         "cookies": cookies or [],
+    })
+
+
+def clear_session(user_id: str):
+    _post("data", {
+        "userId": user_id,
+        "collection": "tesco_sessions",
+        "id": "current",
+        "state": "shopping",
+        "history": [],
+        "cookies": [],
     })
 
 

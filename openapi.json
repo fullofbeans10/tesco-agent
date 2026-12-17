@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "https://34.121.85.49",
+      "url": "https://laden-resident-pray-evaluated.trycloudflare.com",
       "description": "Tesco agent API server"
     }
   ],
